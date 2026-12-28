@@ -58,6 +58,7 @@ export default function CustomerApp({ pricing, openDriver, openAdmin, toast }) {
   const [screen, setScreen] = useState("home");
   const [history, setHistory] = useState([]);
   const [ride, setRide] = useState("city");
+  const [serviceMode, setServiceMode] = useState("shared");
   const [pickup, setPickup] = useState(DEFAULT_PICKUP_LOCATION);
   const [locationStatus, setLocationStatus] = useState("requesting");
   const [destination, setDestination] = useState({ label: "", lat: null, lng: null });
@@ -297,7 +298,7 @@ export default function CustomerApp({ pricing, openDriver, openAdmin, toast }) {
         <main className="content customerContent">
         <div><span className="eyebrow">СТЪПКА 2 ОТ 3</span><h1>Избери автомобил</h1><p className="muted">Фиксирана цена. Без изненади.</p></div>
         <RouteSummary pickup={pickup} destination={destination} route={route} timing={timing} passengers={passengers} luggage={luggage} payment={payment}/>
-        <div className="rideChoices">{Object.values(vehicles).map(v => (
+        <section className="serviceModePicker"><div className="eyebrow">КАК ИСКАШ ДА ПЪТУВАШ?</div><div className="serviceModeOptions"><button type="button" className={serviceMode === "shared" ? "active" : ""} onClick={() => setServiceMode("shared")}><b>SHARED RIDE</b><small>Сподели маршрута и пътувай с друг клиент при съвместим курс.</small></button><button type="button" className={serviceMode === "private" ? "active" : ""} onClick={() => setServiceMode("private")}><b>PRIVATE RIDE</b><small>Самостоятелен курс. Не се добавя друг клиент.</small></button></div><p className="serviceModeNote">{serviceMode === "shared" ? "Ще търсим само друг клиент, избрал Shared Ride. Цената по-долу е индивидуална за твоя маршрут; реалното споделено преизчисление изисква свързан dispatch backend." : "Този курс остава само за теб и никога няма да бъде включен в Shared Ride."}</p></section>\n        <div className="rideChoices">{Object.values(vehicles).map(v => (
           <button key={v.id} className={`rideCard ${ride === v.id ? "selected" : ""}`} onClick={() => setRide(v.id)}>
             <div>
               <div className="rideTop"><span><b>{v.label}</b><small>{v.model}</small></span><strong className="price">{pricing[v.id]} €</strong></div>
@@ -321,7 +322,7 @@ export default function CustomerApp({ pricing, openDriver, openAdmin, toast }) {
         <RouteSummary pickup={pickup} destination={destination} route={route} timing={timing} passengers={passengers} luggage={luggage} payment={payment}/>
         <Card className="confirmVehicle"><div><span className="eyebrow">ТВОЯТ АВТОМОБИЛ</span><h2>{selected.label}</h2><small>{selected.model} · до 4 места</small></div><VehicleImage src={selected.image} alt={selected.model} compact/></Card>
         <Card className="priceSummary"><span><small>ФИКСИРАНА ЦЕНА</small><b>Общо за курса</b></span><strong>{price} €</strong></Card>
-        <div className="spacer"/><Button onClick={() => setScreen("matching")}>ПОРЪЧАЙ {selected.label}</Button><button className="quietAction" onClick={back}>Промени детайлите</button>
+        <div className="spacer"/><Button onClick={() => setScreen("matching")}>ПОРЪЧАЙ {serviceMode === "shared" ? "SHARED RIDE" : "PRIVATE RIDE"}</Button><button className="quietAction" onClick={back}>Промени детайлите</button>
       </main>
     </>
   );
@@ -331,7 +332,7 @@ export default function CustomerApp({ pricing, openDriver, openAdmin, toast }) {
       <Header logo right={<Pill live>RIVO MATCH</Pill>}/>
         <main className="content customerContent centered matchingContent">
         <div className="matchingVisual"><LoaderCircle size={30} strokeWidth={1.7}/></div>
-        <div><span className="eyebrow">КУРСЪТ Е ПОТВЪРДЕН</span><h1>Търсим най-близкия RIVO…</h1><p className="muted">Свързваме те с подходящия автомобил.</p></div>
+        <div><span className="eyebrow">{serviceMode === "shared" ? "SHARED RIDE · ДЕМО РЕЖИМ" : "PRIVATE RIDE · ДЕМО РЕЖИМ"}</span><h1>{serviceMode === "shared" ? "Търсим съвместим маршрут…" : "Търсим свободен автомобил…"}</h1><p className="muted">{serviceMode === "shared" ? "В реална система ще се свържат само клиенти със съвместими маршрути и всеки ще потвърди личната си цена." : "Private Ride остава изолиран от споделеното търсене."}</p></div>
         <RivoMap pickup={pickup} destination={destination} route={route}/>
         <div className="spacer"/>
       </main>
