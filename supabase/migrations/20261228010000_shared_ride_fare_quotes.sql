@@ -57,6 +57,77 @@ create index if not exists shared_match_proposals_expiry_idx
   on public.shared_match_proposals (expires_at)
   where status = 'proposed';
 
+-- Serialize proposal membership by locking the ride request and proposal rows.
+-- This enforces shared-only membership, at most two bookings, and one active
+-- proposal per request even when two matching workers run concurrently.
+create or replace function public.validate_shared_match_proposal_member()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+declare
+  v_request_mode text;
+  v_quote_mode text;
+  v_proposal_status text;
+  v_member_count integer;
+begin
+  select service_mode
+    into v_request_mode
+    from public.ride_requests
+    where id = new.ride_request_id
+    for update;
+
+  if v_request_mode is distinct from 'shared' then
+    raise exception 'Only Shared Ride requests may join a shared proposal';
+  end if;
+
+  select service_mode
+    into v_quote_mode
+    from public.ride_fare_quotes
+    where id = new.fare_quote_id
+      and ride_request_id = new.ride_request_id;
+
+  if v_quote_mode is distinct from 'shared' then
+    raise exception 'Proposal member requires its own Shared Ride quote';
+  end if;
+
+  select status
+    into v_proposal_status
+    from public.shared_match_proposals
+    where id = new.proposal_id
+    for update;
+
+  if v_proposal_status is distinct from 'proposed' then
+    raise exception 'Proposal is not open for new members';
+  end if;
+
+  select count(*)
+    into v_member_count
+    from public.shared_match_proposal_members
+    where proposal_id = new.proposal_id;
+
+  if v_member_count >= 2 then
+    raise exception 'A Shared Ride proposal supports at most two customer bookings';
+  end if;
+
+  if exists (
+    select 1
+      from public.shared_match_proposal_members m
+      join public.shared_match_proposals p on p.id = m.proposal_id
+      where m.ride_request_id = new.ride_request_id
+        and p.status = 'proposed'
+  ) then
+    raise exception 'Ride request already belongs to an active proposal';
+  end if;
+
+  return new;
+end;
+$;
+
+create trigger shared_match_proposal_member_validate
+before insert on public.shared_match_proposal_members
+for each row execute function public.validate_shared_match_proposal_member();
+
 create index if not exists shared_match_members_request_idx
   on public.shared_match_proposal_members (ride_request_id);
 
