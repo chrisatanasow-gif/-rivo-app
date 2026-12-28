@@ -40,10 +40,12 @@ Use UUID primary keys, UTC timestamps, numeric coordinates, explicit status enum
 1. Only match requests that are still searching, opted into shared mode, and are not expired.
 2. Compare route direction and pickup/dropoff compatibility using actual road-network route estimates, not straight-line distance alone.
 3. Enforce configurable maximum pickup wait, total detour, passenger capacity and service-area constraints.
-4. Calculate and show each passenger's fare before they accept the shared match.
-5. Confirm the group atomically so the same request cannot be assigned twice.
-6. If no compatible match is found before the matching timeout, offer a private ride at its independently calculated fare; do not silently change the customer's choice.
-7. Keep private rides completely outside shared matching.
+4. Calculate an independent, route-based fare quote for each booking, including that customer's own route and the incremental detour caused by the paired booking.
+5. Show each customer their own final fare and estimated detour; require explicit acceptance from every participant before confirming the shared group.
+6. Keep quote revisions and acceptance timestamps auditable; a changed route or price requires renewed acceptance.
+7. Confirm the group atomically so the same request cannot be assigned twice.
+8. If no compatible match is found before the matching timeout, offer a separately priced private ride; require the customer to opt in. Never silently change the customer's choice.
+9. Keep private rides completely outside shared matching.
 
 Initial matching can be a conservative server-side algorithm for one driver and up to two customer bookings. Optimize only after collecting real operational data.
 
@@ -79,3 +81,15 @@ Initial matching can be a conservative server-side algorithm for one driver and 
 - Payment provider and whether payment is authorized before or after a match.
 
 Do not deploy this plan as production behavior until the business rules, local taxi requirements, privacy obligations and payment flow have been reviewed.
+
+
+## Shared Ride fare contract (approved product direction)
+
+- Pricing is per customer booking, not an equal split of a combined fare.
+- The quote is derived from that customer's own road-network route and the incremental detour attributable to the paired booking.
+- Each customer receives a separate quote containing currency, total amount, route distance/time, expected pickup/drop-off detour, quote expiry and pricing-rule version.
+- A shared group is not confirmed until every participant has explicitly accepted their own quote and detour.
+- If either participant declines or a quote expires, release the proposed pairing safely. Do not alter either customer's selected service mode.
+- A Private Ride quote is calculated independently and is shown only as a separate opt-in offer.
+- Tariff coefficients are intentionally not hardcoded here. Current frontend prices are prototype/demo values, not a production tariff.
+- The browser must never be authoritative for fare calculation or matching. Trusted server-side code calculates and stores immutable quote snapshots.
