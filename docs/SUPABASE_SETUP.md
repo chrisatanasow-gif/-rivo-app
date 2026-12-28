@@ -20,6 +20,8 @@ Row Level Security (RLS) is enabled on every table. There are deliberately no cl
 
 - A second migration with role-aware RLS policies and safe profile provisioning. Users must not be able to grant themselves driver or admin roles.
 - Server-side transactional functions for booking, shared matching, accepting/rejecting, cancellation and fare quotes. Matching must lock/claim requests atomically to prevent double assignment.
+- Per-booking fare quote history: each quote stores route distance/time, detour, amount in minor currency units, currency, expiry, pricing-rule version, status and accepted_at. A changed offer creates a new quote revision; never overwrite an already accepted quote.
+- A shared match must collect explicit acceptance of each participant's own fare and detour before atomically confirming the group. A decline/timeout releases the proposal without changing the selected service mode.
 - Authentication screens and session handling.
 - A secure server-side driver location update path and access limited to relevant active rides.
 - Payment provider integration; store provider references and status only, never card numbers or CVV.
@@ -31,5 +33,8 @@ Row Level Security (RLS) is enabled on every table. There are deliberately no cl
 - Shared matching only considers requests explicitly created with `service_mode = 'shared'`.
 - Private requests must never enter a shared group.
 - A shared group is limited to at most two customer bookings in the MVP. Vehicle passenger capacity remains separately configurable; each booking's `party_size` must fit the actual vehicle and legal configuration.
-- A customer must see and accept their fare and any detour before a shared match is confirmed.
+- Every customer receives an independent route-based fare quote, including their own route and the incremental detour attributable to the other booking.
+- Every customer must see and accept their own fare and expected detour before a shared match is confirmed.
+- A Private Ride is never eligible for matching and is never silently substituted for a Shared Ride.
+- Current UI prices and matching flow are demo-only until tariff configuration and trusted backend functions exist.
 - If matching times out, offer a separately priced private option; never silently convert the request.
