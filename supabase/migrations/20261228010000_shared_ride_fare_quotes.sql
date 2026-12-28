@@ -60,10 +60,8 @@ create index if not exists shared_match_proposals_expiry_idx
 create index if not exists shared_match_members_request_idx
   on public.shared_match_proposal_members (ride_request_id);
 
--- Only one open proposal may hold a booking at a time.
-create unique index if not exists shared_match_one_open_proposal_per_request_idx
-  on public.shared_match_proposal_members (ride_request_id)
-  where accepted_at is null;
+-- The transactional proposal RPC must lock each ride_request and reject a second
+-- active proposal. A partial index cannot safely express parent proposal status.
 
 alter table public.ride_fare_quotes enable row level security;
 alter table public.shared_match_proposals enable row level security;
