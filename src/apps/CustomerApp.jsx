@@ -321,7 +321,7 @@ export default function CustomerApp({ pricing, openDriver, openAdmin, toast }) {
         <div><span className="eyebrow">СТЪПКА 3 ОТ 3</span><h1>Всичко изглежда добре?</h1><p className="muted">Провери детайлите преди да поръчаш.</p></div>
         <RouteSummary pickup={pickup} destination={destination} route={route} timing={timing} passengers={passengers} luggage={luggage} payment={payment}/>
         <Card className="confirmVehicle"><div><span className="eyebrow">ТВОЯТ АВТОМОБИЛ</span><h2>{selected.label}</h2><small>{selected.model} · до 4 места</small></div><VehicleImage src={selected.image} alt={selected.model} compact/></Card>
-        <Card className="priceSummary"><span><small>ФИКСИРАНА ЦЕНА</small><b>Общо за курса</b></span><strong>{price} €</strong></Card>
+        <Card className="priceSummary"><span><small>{serviceMode === "shared" ? "ТВОЯТА ИНДИВИДУАЛНА ЦЕНА · ДЕМО ТАРИФА" : "ЦЕНА ЗА PRIVATE RIDE · ДЕМО ТАРИФА"}</small><b>Общо за твоя маршрут</b></span><strong>{price} €</strong></Card>
         <div className="spacer"/><Button onClick={() => setScreen("matching")}>ПОРЪЧАЙ {serviceMode === "shared" ? "SHARED RIDE" : "PRIVATE RIDE"}</Button><button className="quietAction" onClick={back}>Промени детайлите</button>
       </main>
     </>
