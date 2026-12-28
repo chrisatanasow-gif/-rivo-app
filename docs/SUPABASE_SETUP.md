@@ -4,7 +4,7 @@ Status: preparation only. No Supabase project is connected to this repository.
 
 ## What this migration provides
 
-The first migration creates the initial relational model for customer profiles, drivers, vehicles, ride requests, shared groups, group membership, ride events and driver locations. It adds basic validation constraints and indexes.
+The first migration creates the initial relational model for customer profiles, drivers, vehicles, ride requests, shared groups, group membership, ride events and driver locations. The second migration adds per-booking fare quote revisions and explicit shared-match proposals. Both migrations add validation constraints and indexes.
 
 Row Level Security (RLS) is enabled on every table. There are deliberately no client access policies in this first migration, so the browser cannot read or write these tables yet. This is a fail-closed foundation, not a production-ready API.
 
@@ -12,7 +12,7 @@ Row Level Security (RLS) is enabled on every table. There are deliberately no cl
 
 1. Create a Supabase project for RIVO.
 2. Keep the database password and service-role key private.
-3. Review the migration in `supabase/migrations/`.
+3. Review both ordered migrations in `supabase/migrations/`, including the fare quote and proposal schema.
 4. Apply it to the new project using the Supabase SQL editor or Supabase CLI.
 5. Do not add a service-role key to Vite or any `VITE_*` variable.
 
@@ -22,6 +22,7 @@ Row Level Security (RLS) is enabled on every table. There are deliberately no cl
 - Server-side transactional functions for booking, shared matching, accepting/rejecting, cancellation and fare quotes. Matching must lock/claim requests atomically to prevent double assignment.
 - Per-booking fare quote history: each quote stores route distance/time, detour, amount in minor currency units, currency, expiry, pricing-rule version, status and accepted_at. A changed offer creates a new quote revision; never overwrite an already accepted quote.
 - A shared match must collect explicit acceptance of each participant's own fare and detour before atomically confirming the group. A decline/timeout releases the proposal without changing the selected service mode.
+- The second migration is schema groundwork only. Active-proposal exclusivity, two-member maximum, route compatibility and all-or-nothing acceptance still require audited transactional RPCs; do not expose direct client writes.
 - Authentication screens and session handling.
 - A secure server-side driver location update path and access limited to relevant active rides.
 - Payment provider integration; store provider references and status only, never card numbers or CVV.
